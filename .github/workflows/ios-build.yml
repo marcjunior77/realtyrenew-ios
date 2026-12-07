@@ -1,0 +1,156 @@
+# RealtyRenew — iOS cloud build (GitHub Actions)
+#
+# Builds the Capacitor iOS app on a GitHub-hosted Mac runner and produces a
+# signed .ipa as a downloadable workflow artifact. No Mac required.
+#
+# Trigger: MANUAL ONLY (Actions tab -> "Build RealtyRenew iOS" -> Run workflow).
+# It does not run on push, so it never burns macOS minutes by accident.
+#
+# Signing: managed automatically by Xcode using an App Store Connect API key.
+# xcodebuild -allowProvisioningUpdates creates the distribution certificate
+# and provisioning profile itself, so no .p12 / .mobileprovision files are
+# needed. Requires the 4 GitHub Secrets listed in ../README.md.
+#
+# TestFlight upload: OFF BY DEFAULT. It only runs when the
+# "upload_to_testflight" input is ticked when the workflow is started.
+# The .ipa is always saved as a workflow artifact either way.
+
+name: Build RealtyRenew iOS
+
+on:
+  workflow_dispatch:
+    inputs:
+      upload_to_testflight:
+        description: "Also upload the finished .ipa to TestFlight (App Store Connect)"
+        type: boolean
+        default: false
+      build_number:
+        description: "Build number (leave blank to use the run number)"
+        type: string
+        default: ""
+
+env:
+  APP_BUNDLE_ID: com.licensecestracker.app
+  APP_VERSION: "1.0"
+
+jobs:
+  build-ios:
+    name: Build signed .ipa
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Sync Capacitor iOS project
+        run: npx cap sync ios
+
+      - name: Install CocoaPods dependencies
+        run: |
+          pod --version
+          cd ios/App && pod install
+
+      - name: Write App Store Connect API key file
+        env:
+          ASC_API_KEY_P8_BASE64: ${{ secrets.ASC_API_KEY_P8_BASE64 }}
+        run: |
+          echo "$ASC_API_KEY_P8_BASE64" | base64 -d > "$RUNNER_TEMP/AuthKey.p8"
+          chmod 600 "$RUNNER_TEMP/AuthKey.p8"
+
+      - name: Archive (signed)
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
+          ASC_API_ISSUER_ID: ${{ secrets.ASC_API_ISSUER_ID }}
+        run: |
+          BUILD_NUMBER="${{ inputs.build_number }}"
+          if [ -z "$BUILD_NUMBER" ]; then BUILD_NUMBER="${{ github.run_number }}"; fi
+          echo "Build number: $BUILD_NUMBER"
+          xcodebuild \
+            -workspace ios/App/App.xcworkspace \
+            -scheme App \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            archive \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" \
+            -authenticationKeyID "$ASC_API_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_API_ISSUER_ID" \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
+            CODE_SIGN_STYLE=Automatic \
+            MARKETING_VERSION="$APP_VERSION" \
+            CURRENT_PROJECT_VERSION="$BUILD_NUMBER"
+
+      - name: Write ExportOptions.plist
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key>
+            <string>app-store-connect</string>
+            <key>teamID</key>
+            <string>$APPLE_TEAM_ID</string>
+            <key>signingStyle</key>
+            <string>automatic</string>
+            <key>stripSwiftSymbols</key>
+            <true/>
+            <key>provisioningProfiles</key>
+            <dict/>
+          </dict>
+          </plist>
+          EOF
+
+      - name: Export .ipa
+        env:
+          ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
+          ASC_API_ISSUER_ID: ${{ secrets.ASC_API_ISSUER_ID }}
+        run: |
+          xcodebuild \
+            -exportArchive \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -exportPath "$RUNNER_TEMP/ipa" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" \
+            -authenticationKeyID "$ASC_API_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_API_ISSUER_ID"
+          ls -lh "$RUNNER_TEMP/ipa"
+
+      - name: Upload .ipa as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: RealtyRenew-ios-ipa
+          path: ${{ runner.temp }}/ipa/*.ipa
+          if-no-files-found: error
+          retention-days: 14
+
+      # OPTIONAL, OFF BY DEFAULT: only runs when the workflow is started
+      # with "upload_to_testflight" ticked. Uses the same API key.
+      - name: Upload to TestFlight (optional)
+        if: ${{ inputs.upload_to_testflight }}
+        env:
+          ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
+          ASC_API_ISSUER_ID: ${{ secrets.ASC_API_ISSUER_ID }}
+        run: |
+          xcrun altool --upload-app \
+            -f "$RUNNER_TEMP/ipa/"*.ipa \
+            -t ios \
+            --apiKey "$ASC_API_KEY_ID" \
+            --apiIssuer "$ASC_API_ISSUER_ID"
