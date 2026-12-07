@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RealtyRenew — License Compliance Tracker</title>
+<style>
+:root{--bg:#eef2f6;--card:#ffffff;--navy:#0f2040;--navy2:#1b3a66;--ink:#1c2b3a;--muted:#7a8aa0;--line:#e3e9f0;--gold:#c9a227;--gold2:#e8c766;--green:#1d9e6c;--green-bg:#e3f5ec;--red:#d64545;--red-bg:#fdecec;--orange:#e8862e;--orange-bg:#fdf1e3;--mint:#cdeeda;--radius:18px}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{max-width:100%;overflow-x:hidden}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.45;padding-bottom:110px}
+button{font:inherit;cursor:pointer;border:none;background:none;color:inherit}
+input,select,textarea{font:inherit;color:inherit}
+a{color:var(--navy2)}
+header.app-head{background:linear-gradient(160deg,#0f2040,#1b3a66 70%,#24487c);color:#fff;padding:26px 20px 22px;border-radius:0 0 26px 26px}
+.head-row{display:flex;align-items:center;gap:12px}
+.logo{width:52px;height:52px;flex:0 0 52px;background:var(--mint);border-radius:14px;display:flex;align-items:center;justify-content:center}
+.logo svg{width:34px;height:34px}
+.head-row h1{font-size:24px;letter-spacing:.2px}
+.head-row p{font-size:13px;color:#b9c8de;margin-top:2px}
+.pro-pill{margin-left:auto;background:linear-gradient(120deg,var(--gold),var(--gold2));color:#231a02;font-weight:800;font-size:12px;padding:7px 12px;border-radius:999px;white-space:nowrap}
+.pro-pill.free{background:rgba(255,255,255,.18);color:#fff;font-weight:600}
+.score-wrap{display:flex;gap:18px;align-items:center;margin-top:20px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:var(--radius);padding:14px}
+.ring{position:relative;width:96px;height:96px;flex:0 0 96px}
+.ring svg{transform:rotate(-90deg)}
+.ring .val{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring .val b{font-size:26px}
+.ring .val span{font-size:10px;color:#b9c8de;text-transform:uppercase;letter-spacing:.08em}
+.score-txt h2{font-size:17px;margin-bottom:4px}
+.score-txt p{font-size:13px;color:#c6d3e6}
+.score-txt .fix{color:var(--gold2);font-weight:700}
+main{padding:16px 16px 0;max-width:640px;margin:0 auto}
+.view{display:none}
+.view.on{display:block;animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+h2.sec{font-size:19px;color:var(--navy);margin:6px 2px 12px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stat{background:var(--card);border-radius:var(--radius);padding:16px;box-shadow:0 1px 4px rgba(15,32,64,.06)}
+.stat b{font-size:30px;color:var(--navy);display:block;line-height:1.1}
+.stat span{font-size:13px;color:var(--muted)}
+.stat.red b{color:var(--red)} .stat.orange b{color:var(--orange)} .stat.green b{color:var(--green)}
+.card{background:var(--card);border-radius:var(--radius);padding:16px;box-shadow:0 1px 4px rgba(15,32,64,.06);margin-bottom:12px}
+.attn-head{display:flex;align-items:center;gap:8px;margin:20px 2px 10px}
+.attn-head h2{font-size:19px;color:var(--navy)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--red);display:inline-block}
+.badge{background:var(--red);color:#fff;font-size:12px;font-weight:700;min-width:22px;height:22px;border-radius:11px;display:inline-flex;align-items:center;justify-content:center;padding:0 6px}
+.lic{position:relative;background:var(--card);border-radius:var(--radius);padding:14px 14px 14px 18px;margin-bottom:12px;box-shadow:0 1px 4px rgba(15,32,64,.06);overflow:hidden}
+.lic::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--green)}
+.lic.warn::before{background:var(--orange)} .lic.crit::before{background:var(--orange)} .lic.exp::before{background:var(--red)}
+.lic-top{display:flex;gap:12px;align-items:flex-start}
+.icon{width:46px;height:46px;flex:0 0 46px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px}
+.ic-blue{background:#e3ecfd}.ic-green{background:#e3f5ec}.ic-amber{background:#fdf1e3}.ic-pink{background:#fdeef2}.ic-purple{background:#efe9fd}.ic-teal{background:#e0f4f4}
+.lic-mid{flex:1;min-width:0}
+.lic-mid h3{font-size:16px;color:var(--navy);line-height:1.25}
+.lic-mid .num{font-size:12px;color:var(--muted);margin-top:2px}
+.lic-mid .iss{font-size:13px;color:var(--muted)}
+.days-pill{flex:0 0 auto;font-size:12px;font-weight:800;padding:5px 9px;border-radius:999px;white-space:nowrap}
+.days-pill.ok{background:var(--green-bg);color:var(--green)}
+.days-pill.warn{background:var(--orange-bg);color:var(--orange)}
+.days-pill.exp{background:var(--red-bg);color:var(--red)}
+.lic-foot{display:flex;align-items:center;gap:8px;margin-top:12px}
+.fee{font-size:12px;color:var(--muted);font-weight:600}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;font-weight:700;border-radius:999px;padding:10px 16px;font-size:14px}
+.btn-gold{background:linear-gradient(120deg,var(--gold),var(--gold2));color:#231a02}
+.btn-navy{background:var(--navy);color:#fff}
+.btn-ghost{background:#eef2f6;color:var(--navy)}
+.btn-danger{background:var(--red-bg);color:var(--red)}
+.btn-block{width:100%;padding:13px}
+.btn-sm{padding:8px 13px;font-size:13px}
+.lic-foot .spacer{flex:1}
+.round-btn{width:40px;height:40px;flex:0 0 40px;border-radius:50%;background:#eef2f6;color:var(--navy);font-size:18px;display:inline-flex;align-items:center;justify-content:center}
+.sample-tag{font-size:11px;font-weight:800;color:#8a6d00;background:#fdf6d8;border-radius:6px;padding:2px 6px;margin-left:6px;vertical-align:2px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 12px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;padding:8px 14px;border-radius:999px;background:#fff;border:1px solid var(--line);font-weight:700;font-size:13px;color:var(--navy)}
+.chip.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.toolbar{display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.toolbar input{flex:1 1 100%;min-width:0;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:15px}
+.toolbar select{flex:1;min-width:0;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:15px}
+.add-fab{width:46px;height:46px;flex:0 0 46px;border-radius:50%;background:var(--navy);color:#fff;font-size:26px;line-height:1;display:flex;align-items:center;justify-content:center}
+.empty{text-align:center;color:var(--muted);padding:28px 12px;font-size:14px}
+.money{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:4px}
+.money .stat b{font-size:24px}
+.badges{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
+.badges::-webkit-scrollbar{display:none}
+.badge-card{flex:0 0 150px;background:#fff;border-radius:16px;padding:14px;text-align:center;box-shadow:0 1px 4px rgba(15,32,64,.06)}
+.badge-card .em{font-size:28px}
+.badge-card b{display:block;font-size:13px;color:var(--navy);margin:4px 0 2px}
+.badge-card span{font-size:12px;color:var(--muted)}
+.badge-card.locked{opacity:.55}
+.streak{font-size:14px;color:var(--navy)}
+.streak b{color:var(--orange);font-size:18px}
+.cal-month{font-weight:800;color:var(--navy);margin:14px 2px 8px;font-size:15px}
+.cal-row{display:flex;justify-content:space-between;background:#fff;border-radius:12px;padding:11px 14px;margin-bottom:8px;font-size:14px;box-shadow:0 1px 3px rgba(15,32,64,.05)}
+.cal-row .d{color:var(--muted);font-size:13px}
+/* modal */
+.overlay{position:fixed;inset:0;background:rgba(15,32,64,.55);display:none;align-items:flex-end;justify-content:center;z-index:50}
+.overlay.on{display:flex}
+.sheet{background:#fff;width:100%;max-width:640px;max-height:88vh;overflow-y:auto;border-radius:24px 24px 0 0;padding:20px 20px 30px}
+.sheet h2{font-size:20px;color:var(--navy);margin-bottom:4px}
+.sheet .sub{font-size:13px;color:var(--muted);margin-bottom:16px}
+.field{margin-bottom:13px}
+.field label{display:block;font-size:13px;font-weight:700;color:var(--navy);margin-bottom:5px}
+.field input,.field select,.field textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;font-size:15px;background:#fff}
+.field textarea{min-height:64px;resize:vertical}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sheet-actions{display:flex;gap:10px;margin-top:18px}
+.sheet-actions .btn{flex:1}
+.hist{list-style:none}
+.hist li{font-size:13px;padding:9px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px}
+.hist li:last-child{border-bottom:none}
+.hist .h-date{color:var(--muted);white-space:nowrap}
+/* bottom tab bar */
+.tabbar{position:fixed;left:14px;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));background:#fff;border-radius:999px;box-shadow:0 8px 28px rgba(15,32,64,.22);display:flex;padding:7px;z-index:40;max-width:480px;margin:0 auto}
+.tabbar button{flex:1;padding:9px 2px;border-radius:999px;font-size:12px;font-weight:700;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px}
+.tabbar button .ti{font-size:19px;line-height:1}
+.tabbar button.on{background:var(--navy);color:#fff}
+.tabbar button .lock{font-size:9px;color:var(--gold)}
+.note{font-size:12px;color:var(--muted);line-height:1.5}
+.pro-list{list-style:none;margin:10px 0}
+.pro-list li{padding:10px 0;border-bottom:1px solid var(--line);font-size:15px;display:flex;gap:10px}
+.pro-list li:last-child{border-bottom:none}
+.plan-tiers{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:14px 0 6px}
+.plan{border:2px solid var(--line);border-radius:16px;padding:14px 10px;text-align:center;background:#fff}
+.plan.sel{border-color:var(--gold);background:#fdf8e3;box-shadow:0 2px 10px rgba(201,162,39,.25)}
+.plan b{display:block;font-size:15px;color:var(--navy)}
+.plan .p-price{font-size:24px;font-weight:800;color:var(--navy);margin-top:6px}
+.plan .p-price span{font-size:12px;color:var(--muted);font-weight:600}
+.plan .p-tag{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.35}
+.plan .p-badge{display:inline-block;font-size:11px;font-weight:800;color:#231a02;background:var(--gold2);border-radius:999px;padding:3px 8px;margin-top:8px}
+.plan .p-badge.pop{background:var(--navy);color:#fff}
+@media (max-width:420px){.plan-tiers{grid-template-columns:1fr}.plan{text-align:left;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}.plan .p-price{margin-top:0}.plan .p-tag{flex:1 1 100%}}
+.price{font-size:32px;font-weight:800;color:var(--navy)}
+.price span{font-size:15px;color:var(--muted);font-weight:600}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:11px 18px;border-radius:999px;font-size:14px;font-weight:600;z-index:60;opacity:0;pointer-events:none;transition:opacity .25s;max-width:90vw;text-align:center}
+.toast.on{opacity:1}
+.team-row{display:flex;align-items:center;gap:12px;background:#fff;border-radius:16px;padding:14px;margin-bottom:10px;box-shadow:0 1px 4px rgba(15,32,64,.06)}
+.avatar{width:46px;height:46px;flex:0 0 46px;border-radius:50%;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800}
+.team-row b{color:var(--navy);display:block}
+.team-row span{font-size:13px;color:var(--muted)}
+@media print{
+  body{background:#fff;padding:0}
+  .tabbar,.overlay,.toast,header .pro-pill,.no-print{display:none !important}
+  main{max-width:100%}
+  #printReport{display:block !important}
+}
+#printReport{display:none}
+@media (max-width:380px){.stat b{font-size:26px}.head-row h1{font-size:21px}}
+</style>
+</head>
+<body>
+<header class="app-head">
+  <div class="head-row">
+    <div class="logo" aria-hidden="true">
+      <svg viewBox="0 0 48 48" fill="none"><path d="M8 26 24 10l16 16" stroke="#14532d" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 24v14h24V24" stroke="#14532d" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 38v-9h8v9" stroke="#14532d" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+    <div><h1>RealtyRenew</h1><p>License Compliance Tracker</p></div>
+    <button class="pro-pill free" id="proPill" onclick="openPro()">FREE · Go Pro</button>
+  </div>
+  <div class="score-wrap">
+    <div class="ring">
+      <svg width="96" height="96" viewBox="0 0 96 96">
+        <circle cx="48" cy="48" r="40" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="9"/>
+        <circle id="scoreRing" cx="48" cy="48" r="40" fill="none" stroke="#e8c766" stroke-width="9" stroke-linecap="round" stroke-dasharray="251.3" stroke-dashoffset="251.3"/>
+      </svg>
+      <div class="val"><b id="scoreVal">–</b><span>Score</span></div>
+    </div>
+    <div class="score-txt">
+      <h2 id="scoreTitle">Compliance Score</h2>
+      <p id="scoreHint">Add your licenses to see your score.</p>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- DASHBOARD -->
+  <section class="view on" id="view-dashboard">
+    <div class="stats">
+      <div class="stat"><b id="stTotal">0</b><span>Total Licenses</span></div>
+      <div class="stat red"><b id="stExpired">0</b><span>Expired</span></div>
+      <div class="stat orange"><b id="stSoon">0</b><span>Expiring Soon</span></div>
+      <div class="stat green"><b id="stActive">0</b><span>Active</span></div>
+    </div>
+
+    <div class="card" style="margin-top:12px">
+      <div class="streak">🔥 Renewed on time streak: <b id="streakVal">0</b> <span style="color:var(--muted);font-size:13px" id="streakSub"></span></div>
+      <div class="badges" id="badgeRow" style="margin-top:12px"></div>
+    </div>
+
+    <div class="money">
+      <div class="stat"><b id="spend90">$0</b><span>Renewal fees due in next 90 days</span></div>
+      <div class="stat green"><b id="savedEst">$0</b><span>Late fees avoided (estimate)</span></div>
+    </div>
+    <p class="note" style="margin:0 2px 6px">“Late fees avoided” is an estimate: on-time renewals × your editable late-fee amount in Settings. It is not a real saving or a fee schedule.</p>
+
+    <div class="attn-head"><span class="dot"></span><h2>Needs Attention</h2><span class="badge" id="attnCount">0</span></div>
+    <div id="attnList"></div>
+
+    <h2 class="sec">Monthly Overview</h2>
+    <div id="calView"></div>
+
+    <div class="card">
+      <h2 style="font-size:17px;color:var(--navy);margin-bottom:6px">Share your compliance status</h2>
+      <p class="note" style="margin-bottom:12px">Send a clean summary to your broker or manager — no login, nothing leaves your phone except what you paste or print.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn btn-navy btn-sm" onclick="shareReport()">📋 Copy summary</button>
+        <button class="btn btn-ghost btn-sm" onclick="printReport()">🖨 Print / PDF report</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- LICENSES -->
+  <section class="view" id="view-licenses">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin:6px 2px 12px">
+      <h2 style="font-size:19px;color:var(--navy)">My Licenses</h2>
+      <button class="add-fab" onclick="openForm()" aria-label="Add license">+</button>
+    </div>
+    <div class="toolbar">
+      <input id="searchBox" type="search" placeholder="Search name, number, issuer…" oninput="render()">
+      <select id="sortBox" onchange="render()" aria-label="Sort">
+        <option value="expiry">Sort: expiry date</option>
+        <option value="name">Sort: name A–Z</option>
+        <option value="status">Sort: status</option>
+      </select>
+    </div>
+    <div class="chips" id="filterChips">
+      <button class="chip on" data-f="all" onclick="setFilter('all',this)">All</button>
+      <button class="chip" data-f="expired" onclick="setFilter('expired',this)">Expired</button>
+      <button class="chip" data-f="critical" onclick="setFilter('critical',this)">Critical</button>
+      <button class="chip" data-f="warning" onclick="setFilter('warning',this)">Warning</button>
+      <button class="chip" data-f="active" onclick="setFilter('active',this)">Active</button>
+    </div>
+    <div id="licList"></div>
+  </section>
+
+  <!-- TEAM -->
+  <section class="view" id="view-team">
+    <h2 class="sec">Team</h2>
+    <p class="note" style="margin:0 2px 14px">Keep track of who holds which license. Team is a Pro feature: the first member is free, adding a second member opens the Pro screen.</p>
+    <div id="teamList"></div>
+    <button class="btn btn-navy btn-block" onclick="openTeamForm()">+ Add team member</button>
+  </section>
+
+  <!-- SETTINGS -->
+  <section class="view" id="view-settings">
+    <h2 class="sec">Settings</h2>
+    <div class="card">
+      <h2 style="font-size:17px;color:var(--navy);margin-bottom:6px">Your plan</h2>
+      <p style="font-size:15px" id="planLine"><b>Current plan: Free</b> — up to 3 licenses, basic reminders, 1 team member.</p>
+      <p class="note" style="margin:8px 0 12px">Individual Pro $4.99/month, Team $29/month, Brokerage $99/month — proposed prices, to be confirmed before submission. No payment is taken in this version.</p>
+      <button class="btn btn-gold btn-block" onclick="openPro()">View plans</button>
+    </div>
+    <div class="card">
+      <div class="field"><label for="setLead">Default reminder lead time</label>
+        <select id="setLead"><option value="7">7 days before expiry</option><option value="14">14 days before expiry</option><option value="30">30 days before expiry</option><option value="60">60 days before expiry</option></select>
+      </div>
+      <div class="field"><label for="setLateFee">Estimated late fee avoided per on-time renewal ($)</label>
+        <input id="setLateFee" type="number" min="0" step="1" inputmode="numeric">
+      </div>
+      <button class="btn btn-navy btn-block" onclick="saveSettings()">Save settings</button>
+    </div>
+    <div class="card">
+      <h2 style="font-size:17px;color:var(--navy);margin-bottom:6px">Your data</h2>
+      <p class="note" style="margin-bottom:12px">Everything is stored only on this device. Export a backup, or import one you saved earlier.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn btn-ghost btn-sm" onclick="exportData()">⬇ Export JSON</button>
+        <button class="btn btn-ghost btn-sm" onclick="document.getElementById('importFile').click()">⬆ Import JSON</button>
+        <input type="file" id="importFile" accept=".json,application/json" style="display:none" onchange="importData(event)">
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
+        <button class="btn btn-ghost btn-sm" onclick="clearSamples()">Remove sample licenses</button>
+        <button class="btn btn-danger btn-sm" onclick="clearAll()">Delete all my data</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2 style="font-size:17px;color:var(--navy);margin-bottom:6px">Invite your team</h2>
+      <p class="note" style="margin-bottom:12px"><b>Planned offer:</b> when a teammate you invite joins RealtyRenew, you both get Pro free for a month. Referrals are not live yet — this is a preview of the offer, not a signup.</p>
+      <button class="btn btn-gold btn-block" onclick="copyInvite()">Copy invite message</button>
+    </div>
+    <div class="card">
+      <h2 style="font-size:17px;color:var(--navy);margin-bottom:6px">About</h2>
+      <p class="note">RealtyRenew 1.0.0 — License Compliance Tracker.<br>Free: up to 3 licenses, basic reminders, 1 team member.<br>Pro (planned, App Store version): Individual $4.99/month (proposed), Team $29/month (proposed), Brokerage $99/month (proposed) — unlimited licenses, Team, renewal history + print report, custom reminders, export/import.<br>No account, no ads, no data leaves your device.</p>
+      <label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px"><input type="checkbox" id="previewPro" onchange="togglePreviewPro(this.checked)"> Preview Pro features (demo only — no payment, no purchase)</label>
+    </div>
+  </section>
+</main>
+
+<!-- printable report -->
+<div id="printReport"></div>
+
+<nav class="tabbar" aria-label="Main navigation">
+  <button class="on" data-view="dashboard" onclick="showView('dashboard',this)"><span class="ti">🏠</span>Dashboard</button>
+  <button data-view="licenses" onclick="showView('licenses',this)"><span class="ti">📄</span>Licenses</button>
+  <button data-view="team" onclick="showView('team',this)"><span class="ti">👥</span>Team <span class="lock" id="teamLock">PRO</span></button>
+  <button data-view="settings" onclick="showView('settings',this)"><span class="ti">⚙️</span>Settings</button>
+</nav>
+
+<!-- License form -->
+<div class="overlay" id="formOverlay">
+  <div class="sheet">
+    <h2 id="formTitle">Add License</h2>
+    <p class="sub">All fields marked * are required. Dates drive the status, reminders and costs automatically.</p>
+    <form id="licForm" onsubmit="saveLicense(event)">
+      <input type="hidden" id="fId">
+      <div class="field"><label for="fTitle">License / document name *</label><input id="fTitle" required placeholder="e.g. Real Estate Salesperson License"></div>
+      <div class="field-row">
+        <div class="field"><label for="fNumber">License number *</label><input id="fNumber" required placeholder="e.g. SA-2024-00381"></div>
+        <div class="field"><label for="fIssuer">Issuer *</label><input id="fIssuer" required placeholder="e.g. California DRE"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label for="fCat">Category</label><select id="fCat"><option>License</option><option>Insurance</option><option>Lease</option><option>Permit</option><option>Certificate</option><option>Tax</option><option>Mortgage</option><option>Inspection</option><option>Membership</option><option>Other</option></select></div>
+        <div class="field"><label for="fFee">Renewal fee ($)</label><input id="fFee" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00"></div>
+      </div>
+      <div class="field"><label for="fProp">Property / address</label><input id="fProp" placeholder="e.g. 181 Laurel Ave, Irvington, NJ"></div>
+      <div class="field-row">
+        <div class="field"><label for="fIssue">Issue date</label><input id="fIssue" type="date"></div>
+        <div class="field"><label for="fExpiry">Expiration date *</label><input id="fExpiry" type="date" required></div>
+      </div>
+      <div class="field"><label for="fLead">Remind me</label><select id="fLead"><option value="7">7 days before expiry</option><option value="14">14 days before expiry</option><option value="30">30 days before expiry</option><option value="60">60 days before expiry</option></select></div>
+      <div class="field"><label for="fNotes">Notes</label><textarea id="fNotes" placeholder="Anything to remember at renewal…"></textarea></div>
+      <div class="sheet-actions">
+        <button type="button" class="btn btn-ghost" onclick="closeOverlay('formOverlay')">Cancel</button>
+        <button type="submit" class="btn btn-navy">Save license</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Renew -->
+<div class="overlay" id="renewOverlay">
+  <div class="sheet">
+    <h2>Renew License</h2>
+    <p class="sub" id="renewSub"></p>
+    <div class="field"><label for="rNewDate">New expiration date *</label><input id="rNewDate" type="date"></div>
+    <div class="field"><label for="rFee">Renewal fee paid ($)</label><input id="rFee" type="number" min="0" step="0.01" inputmode="decimal"></div>
+    <div class="field"><label for="rNote">Note (optional)</label><input id="rNote" placeholder="e.g. Renewed online, confirmation #…"></div>
+    <div class="sheet-actions">
+      <button class="btn btn-ghost" onclick="closeOverlay('renewOverlay')">Cancel</button>
+      <button class="btn btn-gold" onclick="doRenew()">✓ Mark as renewed</button>
+    </div>
+    <h2 style="font-size:16px;margin-top:22px">Renewal history</h2>
+    <ul class="hist" id="renewHist"></ul>
+  </div>
+</div>
+
+<!-- Team form -->
+<div class="overlay" id="teamOverlay">
+  <div class="sheet">
+    <h2>Add Team Member</h2>
+    <p class="sub">Team is a Pro feature — the first member is free.</p>
+    <div class="field"><label for="tName">Full name *</label><input id="tName" placeholder="e.g. Sarah Chen"></div>
+    <div class="field"><label for="tRole">Role *</label><input id="tRole" placeholder="e.g. Broker Associate"></div>
+    <div class="sheet-actions">
+      <button class="btn btn-ghost" onclick="closeOverlay('teamOverlay')">Cancel</button>
+      <button class="btn btn-navy" onclick="saveTeam()">Add member</button>
+    </div>
+  </div>
+</div>
+
+<!-- Pro -->
+<div class="overlay" id="proOverlay">
+  <div class="sheet">
+    <h2>✨ RealtyRenew Pro</h2>
+    <p class="sub">More licenses, more team, more control — coming in the App Store version. Tap a plan to see its benefits. All prices below are proposed prices for the owner to confirm before submission — they are <b>not</b> live prices.</p>
+    <div class="plan-tiers" id="planTiers" role="group" aria-label="Plans">
+      <button class="plan sel" data-plan="individual" onclick="selectPlan('individual')">
+        <b>Individual</b>
+        <span class="p-price">$4.99<span>/month</span></span>
+        <span class="p-tag">For one agent, unlimited licenses</span>
+      </button>
+      <button class="plan" data-plan="team" onclick="selectPlan('team')">
+        <b>Team</b>
+        <span class="p-price">$29<span>/month</span></span>
+        <span class="p-tag">For small teams, up to 10 members</span>
+        <span class="p-badge pop">Most popular</span>
+      </button>
+      <button class="plan" data-plan="brokerage" onclick="selectPlan('brokerage')">
+        <b>Brokerage</b>
+        <span class="p-price">$99<span>/month</span></span>
+        <span class="p-tag">For brokerages, unlimited members</span>
+      </button>
+    </div>
+    <div class="price" id="proPrice">$4.99<span>/month — price to be confirmed</span></div>
+    <p class="note" style="margin-top:6px">This price is a proposed placeholder the owner can set later. It is <b>not</b> a live price and this button does not charge anything.</p>
+    <ul class="pro-list" id="proBenefits"></ul>
+    <div class="sheet-actions">
+      <button class="btn btn-ghost" onclick="closeOverlay('proOverlay')">Not now</button>
+      <button class="btn btn-gold" id="proCta" onclick="proComingSoon()">Get Individual Pro in the App Store version</button>
+    </div>
+    <p class="note" style="margin-top:12px;text-align:center">No payment is taken here. Upgrades will be handled through the App Store when Pro launches.</p>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script>
+const KEY='realtyrenew_docs_v1', META='realtyrenew_meta_v1';
+const $=id=>document.getElementById(id);
+const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
+const iso=d=>d.toISOString().slice(0,10);
+const addDays=n=>{const d=today();d.setDate(d.getDate()+n);return iso(d)};
+const parseDate=s=>{const d=new Date(s+'T00:00:00');return isNaN(d)?null:d};
+const daysLeft=lic=>{const e=parseDate(lic.expiry);if(!e)return null;return Math.round((e-today())/86400000)};
+const statusOf=lic=>{const n=daysLeft(lic);if(n===null)return'active';if(n<0)return'expired';if(n<=7)return'critical';if(n<=30)return'warning';return'active'};
+const money=n=>'$'+(Number(n)||0).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2});
+const ICONS={License:['📜','ic-blue'],Insurance:['🛡️','ic-green'],Lease:['🏠','ic-amber'],Permit:['📋','ic-purple'],Certificate:['🎓','ic-teal'],Tax:['🧾','ic-pink'],Mortgage:['🏦','ic-blue'],Inspection:['🔍','ic-amber'],Membership:['🤝','ic-green'],Other:['📁','ic-blue']};
+
+function seed(){
+  const off=(n,d)=>addDays(n);
+  return [
+    {id:'s1',sample:true,title:'Real Estate Salesperson License',number:'SA-2024-00381',issuer:'California DRE',category:'License',property:'',issue:addDays(-358),expiry:addDays(7),lead:14,fee:300,notes:'',history:[{date:addDays(-358),note:'Issued'}]},
+    {id:'s2',sample:true,title:'Notary Public Commission',number:'NP-2023-44971',issuer:'CA Secretary of State',category:'Certificate',property:'',issue:addDays(-700),expiry:addDays(-6),lead:30,fee:40,notes:'',history:[{date:addDays(-700),note:'Issued'}]},
+    {id:'s3',sample:true,title:'E&O Insurance Policy',number:'EOI-2024-7823',issuer:'Travelers Insurance',category:'Insurance',property:'',issue:addDays(-344),expiry:addDays(21),lead:30,fee:450,notes:'',history:[{date:addDays(-344),note:'Issued'}]},
+    {id:'s4',sample:true,title:'Broker License',number:'BR-2022-00234',issuer:'California DRE',category:'License',property:'',issue:addDays(-1000),expiry:addDays(-45),lead:30,fee:500,notes:'',history:[{date:addDays(-1000),note:'Issued'}]},
+    {id:'s5',sample:true,title:'NAR Membership',number:'NAR-2024-88901',issuer:'National Association of Realtors',category:'Membership',property:'',issue:addDays(-305),expiry:addDays(60),lead:14,fee:156,notes:'',history:[{date:addDays(-305),note:'Issued'}]},
+    {id:'s6',sample:true,title:'MLS Access Subscription',number:'MLS-2024-5571',issuer:'CRMLS',category:'Membership',property:'',issue:addDays(-351),expiry:addDays(14),lead:7,fee:600,notes:'',history:[{date:addDays(-351),note:'Issued'}]},
+    {id:'s7',sample:true,title:'Home Inspector Certification',number:'HI-2024-3301',issuer:'ASHI',category:'Certificate',property:'',issue:addDays(-245),expiry:addDays(120),lead:30,fee:325,notes:'',history:[{date:addDays(-245),note:'Issued'}]}
+  ];
+}
+function load(){try{const r=localStorage.getItem(KEY);if(r)return JSON.parse(r)}catch(e){}const s=seed();localStorage.setItem(KEY,JSON.stringify(s));return s}
+function save(d){localStorage.setItem(KEY,JSON.stringify(d))}
+let docs=load();
+function loadMeta(){try{const r=localStorage.getItem(META);if(r)return JSON.parse(r)}catch(e){}return{streak:2,onTime:2,lateFee:150,defaultLead:14,team:[{id:'t1',name:'Sarah Chen',role:'Broker Associate'},{id:'t2',name:'Michael Wright',role:'Licensed Agent'}],pro:false,previewPro:false}}
+function saveMeta(m){localStorage.setItem(META,JSON.stringify(m))}
+let meta=loadMeta();
+let filter='all', renewId=null;
+
+function isPro(){return meta.pro||meta.previewPro}
+function score(){
+  if(!docs.length)return null;
+  const w={expired:0,critical:.3,warning:.6,active:1};
+  const s=docs.reduce((a,l)=>a+w[statusOf(l)],0)/docs.length;
+  return Math.round(s*100);
+}
+function scoreHint(sc){
+  if(sc===null)return'Add your licenses to see your score.';
+  if(sc===100)return'Perfect — every license is valid. Keep it that way!';
+  const exp=docs.filter(l=>statusOf(l)==='expired').length;
+  const crit=docs.filter(l=>statusOf(l)==='critical').length;
+  if(exp)return`Renew ${exp} expired license${exp>1?'s':''} first to reach 100.`;
+  if(crit)return`Renew ${crit} critical license${crit>1?'s':''} to reach 100.`;
+  return'Renew the licenses expiring soon to reach 100.';
+}
+function daysLabel(lic){
+  const n=daysLeft(lic);
+  if(n===null)return'—';
+  if(n<0)return`${-n}d ago`;
+  if(n===0)return'Today';
+  return`${n}d left`;
+}
+function pillClass(st){return st==='expired'?'exp':(st==='warning'||st==='critical')?'warn':'ok'}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+
+function licCard(l,showRenew=true){
+  const st=statusOf(l),ic=ICONS[l.category]||ICONS.Other;
+  return `<article class="lic ${st==='expired'?'exp':st==='active'?'':st}">
+    <div class="lic-top">
+      <div class="icon ${ic[1]}">${ic[0]}</div>
+      <div class="lic-mid"><h3>${esc(l.title)}${l.sample?'<span class="sample-tag">SAMPLE</span>':''}</h3>
+        <div class="num">${esc(l.number)} · ${esc(l.issuer)}</div>
+        <div class="iss">${esc(l.category)}${l.property?' · '+esc(l.property):''}${l.fee?' · '+money(l.fee)+' renewal':''}</div>
+        ${l.notes?`<div class="iss">${esc(l.notes)}</div>`:''}
+      </div>
+      <span class="days-pill ${pillClass(st)}">${daysLabel(l)}</span>
+    </div>
+    <div class="lic-foot">
+      ${showRenew?`<button class="btn btn-gold btn-sm" onclick="openRenew('${l.id}')">Renew Now</button>`:''}
+      <span class="spacer"></span>
+      <button class="round-btn" onclick="openForm('${l.id}')" aria-label="Edit ${esc(l.title)}">✎</button>
+      <button class="round-btn" onclick="deleteLic('${l.id}')" aria-label="Delete ${esc(l.title)}">🗑</button>
+    </div>
+  </article>`;
+}
+
+function render(){
+  const sc=score();
+  $('scoreVal').textContent=sc===null?'–':sc;
+  $('scoreRing').style.strokeDashoffset=sc===null?251.3:251.3*(1-sc/100);
+  $('scoreRing').style.stroke=sc===null?'rgba(255,255,255,.18)':sc>=80?'#4ade80':sc>=50?'#e8c766':'#f87171';
+  $('scoreTitle').textContent=sc===100?'🎉 100 — Fully Compliant!':sc===null?'Compliance Score':'Compliance Score';
+  $('scoreHint').innerHTML=esc(scoreHint(sc));
+  $('proPill').textContent=isPro()?'✨ PRO':'FREE · Go Pro';
+  $('proPill').classList.toggle('free',!isPro());
+  $('teamLock').textContent=isPro()?'':'PRO';
+
+  const c={total:docs.length,expired:0,soon:0,active:0};
+  docs.forEach(l=>{const s=statusOf(l);if(s==='expired')c.expired++;else if(s==='warning'||s==='critical')c.soon++;else c.active++});
+  $('stTotal').textContent=c.total;$('stExpired').textContent=c.expired;$('stSoon').textContent=c.soon;$('stActive').textContent=c.active;
+
+  // streaks & badges
+  $('streakVal').textContent=meta.streak||0;
+  $('streakSub').textContent=(meta.onTime||0)+' on-time renewal'+((meta.onTime||0)===1?'':'s')+' so far';
+  const allValid=c.total>0&&c.expired===0&&c.soon===0;
+  const badges=[
+    {e:'🎉',t:'First Renewal',d:'Complete your first renewal',ok:(meta.onTime||0)>=1},
+    {e:'🔥',t:'On-Time Pro',d:'3 renewals completed on time',ok:(meta.onTime||0)>=3},
+    {e:'🛡️',t:'30-Day Clean',d:'All licenses valid — no expiry within 30 days',ok:allValid},
+    {e:'💰',t:'Fee Saver',d:'Avoid $500+ in late fees (estimate)',ok:(meta.onTime||0)*(meta.lateFee||0)>=500}
+  ];
+  $('badgeRow').innerHTML=badges.map(b=>`<div class="badge-card ${b.ok?'':'locked'}"><div class="em">${b.e}</div><b>${b.t}</b><span>${b.ok?'Unlocked ✓':b.d}</span></div>`).join('');
+
+  // money
+  const spend=docs.filter(l=>{const n=daysLeft(l);return n!==null&&n<=90}).reduce((a,l)=>a+(Number(l.fee)||0),0);
+  $('spend90').textContent=money(spend);
+  $('savedEst').textContent=money((meta.onTime||0)*(meta.lateFee||150));
+
+  // needs attention
+  const attn=docs.filter(l=>statusOf(l)!=='active').sort((a,b)=>daysLeft(a)-daysLeft(b));
+  $('attnCount').textContent=attn.length;
+  $('attnList').innerHTML=attn.length?attn.map(l=>licCard(l)).join(''):'<p class="empty">All clear — nothing needs attention. 🎉</p>';
+
+  // monthly overview
+  const byMonth={};
+  docs.slice().sort((a,b)=>a.expiry.localeCompare(b.expiry)).forEach(l=>{
+    const d=parseDate(l.expiry);if(!d)return;
+    const k=d.toLocaleDateString('en-US',{month:'long',year:'numeric'});
+    (byMonth[k]=byMonth[k]||[]).push(l);
+  });
+  $('calView').innerHTML=Object.keys(byMonth).length?Object.entries(byMonth).map(([m,ls])=>
+    `<div class="cal-month">${m}</div>`+ls.map(l=>`<div class="cal-row"><span>${esc(l.title)}</span><span class="d">${new Date(l.expiry+'T00:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'})} · ${daysLabel(l)}</span></div>`).join('')
+  ).join(''):'<p class="empty">No licenses yet.</p>';
+
+  // licenses tab
+  const q=($('searchBox').value||'').toLowerCase();
+  const sort=$('sortBox').value;
+  let list=docs.filter(l=>{
+    if(filter!=='all'&&statusOf(l)!==filter)return false;
+    if(q&&!(l.title+' '+l.number+' '+l.issuer+' '+(l.property||'')).toLowerCase().includes(q))return false;
+    return true;
+  });
+  if(sort==='name')list.sort((a,b)=>a.title.localeCompare(b.title));
+  else if(sort==='status')list.sort((a,b)=>statusOf(a).localeCompare(statusOf(b))||daysLeft(a)-daysLeft(b));
+  else list.sort((a,b)=>a.expiry.localeCompare(b.expiry));
+  $('licList').innerHTML=list.length?list.map(l=>licCard(l)).join(''):'<p class="empty">No licenses match. Tap + to add one.</p>';
+
+  // reminders = reminder date arrived
+  // (shown inside Needs Attention; reminder dates are per-license lead times)
+
+  // team
+  $('teamList').innerHTML=meta.team.map(m=>{
+    const ini=m.name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+    return `<div class="team-row"><div class="avatar">${esc(ini)}</div><div style="flex:1"><b>${esc(m.name)}</b><span>${esc(m.role)}</span></div><button class="round-btn" onclick="removeTeam('${m.id}')" aria-label="Remove ${esc(m.name)}">✕</button></div>`;
+  }).join('')||'<p class="empty">No team members yet.</p>';
+
+  // settings
+  $('setLead').value=String(meta.defaultLead||14);
+  $('setLateFee').value=meta.lateFee??150;
+  $('previewPro').checked=!!meta.previewPro;
+  $('planLine').innerHTML=isPro()?'<b>Current plan: Pro (preview)</b> — demo only, no payment.':'<b>Current plan: Free</b> — up to 3 licenses, basic reminders, 1 team member.';
+}
+
+function showView(v,btn){
+  document.querySelectorAll('.view').forEach(s=>s.classList.remove('on'));
+  $('view-'+v).classList.add('on');
+  document.querySelectorAll('.tabbar button').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  window.scrollTo({top:0});
+}
+function setFilter(f,btn){filter=f;document.querySelectorAll('#filterChips .chip').forEach(c=>c.classList.remove('on'));btn.classList.add('on');render()}
+function closeOverlay(id){$(id).classList.remove('on')}
+function openForm(id){
+  const f=$('licForm');f.reset();
+  if(id){
+    const l=docs.find(x=>x.id===id);if(!l)return;
+    $('formTitle').textContent='Edit License';
+    $('fId').value=l.id;$('fTitle').value=l.title;$('fNumber').value=l.number;$('fIssuer').value=l.issuer;
+    $('fCat').value=l.category;$('fFee').value=l.fee||'';$('fProp').value=l.property||'';
+    $('fIssue').value=l.issue||'';$('fExpiry').value=l.expiry;$('fLead').value=String(l.lead||meta.defaultLead||14);$('fNotes').value=l.notes||'';
+  }else{
+    if(!isPro()&&docs.filter(l=>!l.sample).length>=3){openPro();toast('Free plan: up to 3 licenses. Go Pro for unlimited.');return}
+    $('formTitle').textContent='Add License';$('fId').value='';$('fLead').value=String(meta.defaultLead||14);
+  }
+  $('formOverlay').classList.add('on');
+}
+function saveLicense(e){
+  e.preventDefault();
+  const id=$('fId').value;
+  const data={title:$('fTitle').value.trim(),number:$('fNumber').value.trim(),issuer:$('fIssuer').value.trim(),category:$('fCat').value,fee:Number($('fFee').value)||0,property:$('fProp').value.trim(),issue:$('fIssue').value||'',expiry:$('fExpiry').value,lead:Number($('fLead').value),notes:$('fNotes').value.trim()};
+  if(!data.title||!data.number||!data.issuer||!data.expiry){toast('Please fill in name, number, issuer and expiry date.');return}
+  if(id){const l=docs.find(x=>x.id===id);Object.assign(l,data)}
+  else docs.push({id:'d'+Date.now(),sample:false,history:[{date:iso(today()),note:'Added to RealtyRenew'}],...data});
+  save(docs);closeOverlay('formOverlay');render();toast(id?'License updated.':'License added.');
+}
+function deleteLic(id){
+  const l=docs.find(x=>x.id===id);if(!l)return;
+  if(!confirm(`Delete "${l.title}" (${l.number})? This cannot be undone.`))return;
+  docs=docs.filter(x=>x.id!==id);save(docs);render();toast('License deleted.');
+}
+function openRenew(id){
+  const l=docs.find(x=>x.id===id);if(!l)return;
+  renewId=id;
+  const n=daysLeft(l);
+  $('renewSub').textContent=`${l.title} — ${l.number} · ${n<0?`expired ${-n} day${-n===1?'':'s'} ago`:`expires in ${n} day${n===1?'':'s'}`}. Enter the new expiration date.`;
+  const d=parseDate(l.expiry);d.setFullYear(d.getFullYear()+1);$('rNewDate').value=iso(d);
+  $('rFee').value=l.fee||'';
+  $('rNote').value='';
+  $('renewHist').innerHTML=(l.history||[]).slice().reverse().map(h=>`<li><span>${esc(h.note)}</span><span class="h-date">${esc(h.date)}</span></li>`).join('')||'<li>No history yet.</li>';
+  $('renewOverlay').classList.add('on');
+}
+function doRenew(){
+  const l=docs.find(x=>x.id===renewId);if(!l)return;
+  const nd=$('rNewDate').value;
+  if(!nd){toast('Please choose the new expiration date.');return}
+  const wasExpired=statusOf(l)==='expired';
+  const onTime=!wasExpired;
+  l.expiry=nd;l.fee=Number($('rFee').value)||l.fee;
+  l.history=l.history||[];
+  l.history.push({date:iso(today()),note:`Renewed — new expiry ${nd}${$('rNote').value?' · '+$('rNote').value:''}`});
+  if(onTime){meta.onTime=(meta.onTime||0)+1;meta.streak=(meta.streak||0)+1}else{meta.streak=0}
+  saveMeta(meta);save(docs);closeOverlay('renewOverlay');render();
+  toast(onTime?'✓ Renewed on time — streak +1!':'✓ Renewed. Streak reset — next one on time starts a new streak.');
+}
+function openTeamForm(){
+  if(!isPro()&&meta.team.length>=1){openPro('team');toast('Team is a Pro feature — first member is free. The Team plan ($29/month, proposed) covers up to 10 members.');return}
+  $('tName').value='';$('tRole').value='';$('teamOverlay').classList.add('on');
+}
+function saveTeam(){
+  const n=$('tName').value.trim(),r=$('tRole').value.trim();
+  if(!n||!r){toast('Please enter a name and a role.');return}
+  meta.team.push({id:'t'+Date.now(),name:n,role:r});saveMeta(meta);closeOverlay('teamOverlay');render();toast('Team member added.');
+}
+function removeTeam(id){if(!confirm('Remove this team member?'))return;meta.team=meta.team.filter(m=>m.id!==id);saveMeta(meta);render();toast('Team member removed.')}
+function saveSettings(){
+  meta.defaultLead=Number($('setLead').value);
+  meta.lateFee=Number($('setLateFee').value)||0;
+  saveMeta(meta);render();toast('Settings saved.');
+}
+function openPro(plan){
+  if(plan)selectPlan(plan);
+  else selectPlan(selectedPlan||'individual');
+  $('proOverlay').classList.add('on');
+}
+let selectedPlan='individual';
+const PLANS={
+  individual:{label:'Individual Pro',price:'$4.99',note:'/month — price to be confirmed',benefits:[
+    '✅ Unlimited licenses <span style="color:var(--muted)">(Free: up to 3)</span>',
+    '✅ Full renewal history + print / PDF report',
+    '✅ Custom reminder lead times',
+    '✅ Export &amp; import your data',
+    '✅ Compliance score, streaks &amp; badges'
+  ]},
+  team:{label:'Team',price:'$29',note:'/month — proposed price, to be confirmed',benefits:[
+    '✅ Everything in Individual Pro',
+    '✅ Up to 10 team members <span style="color:var(--muted)">(Free: 1 member)</span>',
+    '✅ Shared compliance dashboard for the whole team',
+    '✅ Per-member expiry alerts',
+    '✅ Team compliance score',
+    '✅ Shared renewal history'
+  ]},
+  brokerage:{label:'Brokerage',price:'$99',note:'/month — proposed price, to be confirmed',benefits:[
+    '✅ Everything in Team',
+    '✅ Unlimited team members',
+    '✅ Multi-office / multi-location view',
+    '✅ Broker admin controls',
+    '✅ Printable broker compliance report',
+    '✅ Priority support <span style="color:var(--muted)">(planned)</span>'
+  ]}
+};
+function selectPlan(plan){
+  if(!PLANS[plan])plan='individual';
+  selectedPlan=plan;
+  document.querySelectorAll('#planTiers .plan').forEach(p=>p.classList.toggle('sel',p.dataset.plan===plan));
+  const d=PLANS[plan];
+  $('proPrice').innerHTML=d.price+'<span>'+d.note+'</span>';
+  $('proBenefits').innerHTML=d.benefits.map(b=>`<li>${b}</li>`).join('');
+  $('proCta').textContent=`Get ${d.label} in the App Store version`;
+}
+function proComingSoon(){toast(PLANS[selectedPlan].label+' will be available in the App Store version — no payment taken here.')}
+function togglePreviewPro(on){meta.previewPro=on;saveMeta(meta);render();toast(on?'Pro preview on (demo — no payment).':'Pro preview off.')}
+function copyText(t,msg){
+  const done=()=>toast(msg);
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done,()=>fallback())}else fallback();
+  function fallback(){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done()}catch(e){toast('Copy failed — select the text manually.')}ta.remove()}
+}
+function reportText(){
+  const sc=score();
+  const lines=[`RealtyRenew — Compliance Report (${iso(today())})`,`Compliance score: ${sc===null?'—':sc+'/100'}`,`Total licenses: ${docs.length} · Expired: ${docs.filter(l=>statusOf(l)==='expired').length} · Expiring soon (≤30d): ${docs.filter(l=>['warning','critical'].includes(statusOf(l))).length} · Active: ${docs.filter(l=>statusOf(l)==='active').length}`,''];
+  docs.slice().sort((a,b)=>a.expiry.localeCompare(b.expiry)).forEach(l=>{
+    lines.push(`• ${l.title} — ${l.number} (${l.issuer}) — expires ${l.expiry} (${daysLabel(l)})${l.fee?' — renewal fee '+money(l.fee):''}`);
+  });
+  lines.push('','Renewal fees due in next 90 days: '+money(docs.filter(l=>{const n=daysLeft(l);return n!==null&&n<=90}).reduce((a,l)=>a+(Number(l.fee)||0),0)));
+  return lines.join('\n');
+}
+function shareReport(){copyText(reportText(),'Compliance summary copied — paste it anywhere.')}
+function copyInvite(){copyText('Join me on RealtyRenew — keep every license and renewal on time. (Planned offer: when you join, we both get Pro free for a month once referrals go live.)','Invite message copied.')}
+function printReport(){
+  $('printReport').innerHTML='<h1 style="font-size:22px">RealtyRenew — Compliance Report</h1><p>'+iso(today())+'</p><pre style="white-space:pre-wrap;font:inherit">'+esc(reportText())+'</pre>';
+  window.print();
+}
+function exportData(){
+  const blob=new Blob([JSON.stringify({exported:iso(today()),licenses:docs,team:meta.team},null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='realtyrenew-backup.json';a.click();URL.revokeObjectURL(a.href);
+  toast('Backup downloaded as JSON.');
+}
+function importData(ev){
+  const f=ev.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{try{
+    const d=JSON.parse(r.result);
+    const arr=Array.isArray(d)?d:d.licenses;
+    if(!Array.isArray(arr)||!arr.length)throw new Error('no licenses');
+    if(!confirm(`Import ${arr.length} license(s)? This replaces your current list.`))return;
+    docs=arr.map(l=>({...l,id:l.id||('d'+Math.random().toString(36).slice(2)),history:l.history||[]}));
+    if(Array.isArray(d.team))meta.team=d.team;
+    save(docs);saveMeta(meta);render();toast('Import complete.');
+  }catch(e){toast('That file could not be imported — it is not a RealtyRenew backup.')}};
+  r.readAsText(f);ev.target.value='';
+}
+function clearSamples(){
+  if(!docs.some(l=>l.sample)){toast('No sample licenses left.');return}
+  if(!confirm('Remove all sample licenses? Your own licenses stay.'))return;
+  docs=docs.filter(l=>!l.sample);save(docs);render();toast('Sample licenses removed.');
+}
+function clearAll(){
+  if(!confirm('Delete ALL licenses, team members and history? This cannot be undone.'))return;
+  docs=[];meta.team=[];meta.streak=0;meta.onTime=0;save(docs);saveMeta(meta);render();toast('All data deleted.');
+}
+let toastT=null;
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2800)}
+document.querySelectorAll('.overlay').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('on')}));
+render();
+</script>
+</body>
+</html>
